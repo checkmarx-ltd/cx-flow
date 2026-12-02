@@ -15,19 +15,27 @@ import com.checkmarx.sdk.service.scanner.ScaScanner;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import org.junit.jupiter.api.io.TempDir;
+
 import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class SCAScannerPdfTest {
+
+    @TempDir
+    Path tempDir;
 
     private AbstractScanner client;
     private SCAScanner scanner;
@@ -40,7 +48,7 @@ class SCAScannerPdfTest {
         when(trigger.triggerScanStartedEvent(any())).thenReturn(BugTracker.Type.CUSTOM);
         PDFProperties pdf = new PDFProperties();
         pdf.setFileNameFormat("repro.pdf");
-        pdf.setDataFolder(System.getProperty("java.io.tmpdir"));
+        pdf.setDataFolder(tempDir.toString());
         scanner = new SCAScanner(mock(ScaScanner.class), new FlowProperties(), trigger, new ScaProperties(),
                 mock(ResultsService.class), pdf, new CxProperties(), trigger, client, mock(ProjectNameGenerator.class));
         request = new ScanRequest();
@@ -64,5 +72,15 @@ class SCAScannerPdfTest {
     void scanSuccessInPdfModeDoesNotThrow() {
         assertDoesNotThrow(() -> scanner.scanCliToGeneratePDF(request, "cxFullScan", new File(".")));
         verify(client).scanForPDF(any(ScanParams.class), any(PDFPropertiesSCA.class));
+    }
+
+    @Test
+    void sdkErrorAfterPdfWasWrittenIsNotAFailure() {
+        doAnswer(inv -> {
+            Files.writeString(tempDir.resolve("SCA_repro.pdf"), "%PDF-1.4");
+            throw new RuntimeException("Unable to get scan results: scan not found.");
+        }).when(client).scanForPDF(any(ScanParams.class), any(PDFPropertiesSCA.class));
+
+        assertDoesNotThrow(() -> scanner.scanCliToGeneratePDF(request, "cxFullScan", new File(".")));
     }
 }

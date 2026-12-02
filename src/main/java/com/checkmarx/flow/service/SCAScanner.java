@@ -196,6 +196,7 @@ public class SCAScanner extends AbstractASTScanner {
     private void actualPDFScan(ScanRequest scanRequest, String path) {
         AstScaResults internalResults = new AstScaResults(new SCAResults(), new ASTResults());
         log.info("--------------------- Initiating new {} scan ---------------------", scanType);
+        long startTime = System.currentTimeMillis();
         try {
             PDFPropertiesSCA pdfSCAprop= new PDFPropertiesSCA();
             pdfSCAprop.setFileNameFormat(pdfProperties.getFileNameFormat());
@@ -205,8 +206,19 @@ public class SCAScanner extends AbstractASTScanner {
             client.scanForPDF(sdkScanParams,pdfSCAprop);
 
         } catch (Exception e) {
+            // The SDK reports "scan not found" in PDF mode even when the PDF was generated,
+            // because there are no in-memory results to return. A fresh PDF means the scan worked.
+            if (isPdfGenerated(startTime)) {
+                log.warn("SCA PDF report was generated, ignoring SDK result error: {}", e.getMessage());
+                return;
+            }
             treatError(scanRequest, internalResults, e);
         }
+    }
+
+    private boolean isPdfGenerated(long startTime) {
+        File pdf = new File(pdfProperties.getDataFolder(), "SCA_" + pdfProperties.getFileNameFormat());
+        return pdf.isFile() && pdf.length() > 0 && pdf.lastModified() >= startTime;
     }
 
     private ScanParams toSdkScanParams(ScanRequest scanRequest, String pathToScan) {
