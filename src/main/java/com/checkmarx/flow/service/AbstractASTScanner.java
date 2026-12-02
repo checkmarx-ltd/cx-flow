@@ -123,7 +123,7 @@ public abstract class AbstractASTScanner implements VulnerabilityScanner {
 
     protected abstract void setScannerSpecificProperties(ScanRequest scanRequest, ScanParams scanParams);
 
-    private void treatError(ScanRequest scanRequest, AstScaResults internalResults, Exception e) {
+    protected void treatError(ScanRequest scanRequest, AstScaResults internalResults, Exception e) {
         final String message = scanType + " scan failed.";
         log.error(message, e);
         OperationResult scanCreationFailure = new OperationResult(OperationStatus.FAILURE, e.getMessage());

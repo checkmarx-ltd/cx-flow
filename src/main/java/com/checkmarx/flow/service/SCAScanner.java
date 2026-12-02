@@ -183,17 +183,20 @@ public class SCAScanner extends AbstractASTScanner {
             ScanParams sdkScanParams = toSdkScanParams(scanRequest, files[0].getPath());
             client.scanWithNoWaitingToResults(sdkScanParams);
         } else {
-            actualPDFScan(scanRequest, files[0].getPath());
+            try {
+                actualPDFScan(scanRequest, files[0].getPath());
+            } catch (MachinaRuntimeException me) {
+                log.error("Exception in scanCliToGeneratePDF method. ", me);
+                throw new MachinaRuntimeException(new ExitThrowable(10));
+            }
         }
         return result;
     }
 
     private void actualPDFScan(ScanRequest scanRequest, String path) {
-        ScanResults result = null;
+        AstScaResults internalResults = new AstScaResults(new SCAResults(), new ASTResults());
         log.info("--------------------- Initiating new {} scan ---------------------", scanType);
         try {
-
-
             PDFPropertiesSCA pdfSCAprop= new PDFPropertiesSCA();
             pdfSCAprop.setFileNameFormat(pdfProperties.getFileNameFormat());
             pdfSCAprop.setDataFolder(pdfProperties.getDataFolder());
@@ -202,6 +205,7 @@ public class SCAScanner extends AbstractASTScanner {
             client.scanForPDF(sdkScanParams,pdfSCAprop);
 
         } catch (Exception e) {
+            treatError(scanRequest, internalResults, e);
         }
     }
 
