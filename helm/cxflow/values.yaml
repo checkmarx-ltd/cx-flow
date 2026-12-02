@@ -3,6 +3,8 @@ replicaCount: 1
 image:
   repository: checkmarx/cx-flow
   pullPolicy: Always
+  # Optional image digest (sha256:...). When set it is used instead of the chart appVersion tag.
+  digest: ""
 
 cxflow:
   checkmarxUsername: ""
@@ -28,9 +30,21 @@ serviceAccount:
   annotations: {}
   name:
 
-podSecurityContext: {}
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  runAsGroup: 10001
+  fsGroup: 10001
+  seccompProfile:
+    type: RuntimeDefault
 
-securityContext: {}
+securityContext:
+  allowPrivilegeEscalation: false
+  runAsNonRoot: true
+  runAsUser: 10001
+  capabilities:
+    drop:
+      - ALL
 
 service:
   type: NodePort
@@ -53,7 +67,13 @@ ingress:
         - /*
 
 
-resources: {}
+resources:
+  requests:
+    cpu: 500m
+    memory: 1Gi
+  limits:
+    cpu: "2"
+    memory: 3Gi
 
 nodeSelector: {}
 
