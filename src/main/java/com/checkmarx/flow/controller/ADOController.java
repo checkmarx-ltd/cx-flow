@@ -87,10 +87,10 @@ public class ADOController extends AdoControllerBase {
 
         String uid = helperService.getShortUid();
         MDC.put(FlowConstants.MAIN_MDC_ENTRY, uid);
-        log.info("Processing Azure event on Pull request {}",event.getEventType());
         Action action = Action.PULL;
         controllerRequest = ensureNotNull(controllerRequest);
         validateBasicAuth(auth, controllerRequest);
+        log.info("Processing Azure event on Pull request {}",event.getEventType());
         adoDetailsRequest = ensureDetailsNotNull(adoDetailsRequest);
         ResourceContainers resourceContainers = event.getResourceContainers();
 
