@@ -83,4 +83,45 @@ class SCAScannerPdfTest {
 
         assertDoesNotThrow(() -> scanner.scanCliToGeneratePDF(request, "cxFullScan", new File(".")));
     }
+
+    @Test
+    void otherSdkErrorIsAFailureEvenIfAPdfExists() {
+        doAnswer(inv -> {
+            Files.writeString(tempDir.resolve("SCA_repro.pdf"), "%PDF-1.4");
+            throw new RuntimeException("connection reset while downloading report");
+        }).when(client).scanForPDF(any(ScanParams.class), any(PDFPropertiesSCA.class));
+
+        MachinaRuntimeException ex = assertThrows(MachinaRuntimeException.class,
+                () -> scanner.scanCliToGeneratePDF(request, "cxFullScan", new File(".")));
+
+        assertEquals(10, assertInstanceOf(ExitThrowable.class, ex.getCause()).getExitCode());
+    }
+
+    @Test
+    void scanNotFoundWithoutAValidPdfHeaderIsAFailure() {
+        doAnswer(inv -> {
+            Files.writeString(tempDir.resolve("SCA_repro.pdf"), "truncated");
+            throw new RuntimeException("Unable to get scan results: scan not found.");
+        }).when(client).scanForPDF(any(ScanParams.class), any(PDFPropertiesSCA.class));
+
+        assertThrows(MachinaRuntimeException.class,
+                () -> scanner.scanCliToGeneratePDF(request, "cxFullScan", new File(".")));
+    }
+
+    @Test
+    void noneTrackerFailureAlsoExitsWithBuildInterrupted() {
+        BugTrackerEventTrigger trigger = mock(BugTrackerEventTrigger.class);
+        when(trigger.triggerScanStartedEvent(any())).thenReturn(BugTracker.Type.NONE);
+        PDFProperties pdf = new PDFProperties();
+        pdf.setFileNameFormat("repro.pdf");
+        pdf.setDataFolder(tempDir.toString());
+        SCAScanner noneScanner = new SCAScanner(mock(ScaScanner.class), new FlowProperties(), trigger, new ScaProperties(),
+                mock(ResultsService.class), pdf, new CxProperties(), trigger, client, mock(ProjectNameGenerator.class));
+        doThrow(new RuntimeException("boom")).when(client).scanWithNoWaitingToResults(any(ScanParams.class));
+
+        MachinaRuntimeException ex = assertThrows(MachinaRuntimeException.class,
+                () -> noneScanner.scanCliToGeneratePDF(request, "cxFullScan", new File(".")));
+
+        assertEquals(10, assertInstanceOf(ExitThrowable.class, ex.getCause()).getExitCode());
+    }
 }
