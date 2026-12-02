@@ -53,7 +53,7 @@ public class BitbucketServerPushHandler extends BitbucketServerScanEventHandler 
 
             String gitUrl = getGitUrl();
             String gitAuthUrl = getGitAuthUrl(gitUrl);
-            log.debug("Git Auth URL ... {}}",gitAuthUrl);
+            log.debug("Git URL ... {}", gitUrl);
 
             ScanRequest request = ScanRequest.builder().application(application).product(p)
                     .project(controllerRequest.getProject())
