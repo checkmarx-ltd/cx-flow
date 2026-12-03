@@ -40,6 +40,7 @@ podSecurityContext:
 
 securityContext:
   allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
   runAsNonRoot: true
   runAsUser: 10001
   capabilities:
@@ -74,6 +75,30 @@ resources:
   limits:
     cpu: "2"
     memory: 3Gi
+
+# Namespace guard rails (KICS: Pod or Container Without LimitRange / ResourceQuota).
+# Defaults are generous and sized above "resources" so a single release is never blocked.
+limitRange:
+  enabled: true
+  container:
+    default:
+      cpu: "2"
+      memory: 3Gi
+    defaultRequest:
+      cpu: 500m
+      memory: 1Gi
+    max:
+      cpu: "4"
+      memory: 6Gi
+
+resourceQuota:
+  enabled: true
+  hard:
+    pods: "10"
+    requests.cpu: "4"
+    requests.memory: 8Gi
+    limits.cpu: "8"
+    limits.memory: 16Gi
 
 nodeSelector: {}
 

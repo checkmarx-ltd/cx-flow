@@ -79,9 +79,18 @@ spec:
               value: {{ .Values.cxflow.gitlabWebhookToken | quote }}
             - name: CHECKMARX_TEAM
               value: {{ .Values.cxflow.checkmarxTeam }}
+            # Root filesystem is read-only, keep the log file on the writable /tmp volume
+            - name: LOGGING_FILE_NAME
+              value: /tmp/cx-flow.log
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
           envFrom:
             - secretRef:
                 name: {{ .Release.Name }}-external-secret
+      volumes:
+        - name: tmp
+          emptyDir: {}
       {{- with .Values.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}

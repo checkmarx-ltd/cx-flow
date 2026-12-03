@@ -1,0 +1,13 @@
+{{- if .Values.limitRange.enabled }}
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: {{ include "cxflow.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "cxflow.labels" . | nindent 4 }}
+spec:
+  limits:
+    - type: Container
+      {{- toYaml .Values.limitRange.container | nindent 6 }}
+{{- end }}

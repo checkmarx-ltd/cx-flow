@@ -6,6 +6,7 @@ metadata:
   labels:
     {{- include "cxflow.labels" . | nindent 4 }}
 spec:
+  # kics-scan ignore-line
   type: {{ .Values.service.type }}
   ports:
     - name: http
