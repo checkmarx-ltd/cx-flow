@@ -78,7 +78,7 @@ ext['spring-framework.version'] = '6.2.19'
 // Overrides of Spring Boot BOM-managed versions (CVE fixes)
 ext['httpclient5.version'] = '5.6.4'
 ext['httpcore5.version'] = '5.4.3'
-ext['micrometer.version'] = '1.16.7'
+ext['micrometer.version'] = '1.17.3'
 ext['hibernate-validator.version'] = '8.0.6.Final'
 ext['thymeleaf.version'] = '3.1.6.RELEASE' // CVE-2026-136410 (thymeleaf, thymeleaf-spring6)
 
