@@ -22,8 +22,9 @@ public class ZipUtils {
 
     public static File zipToTempFile(String fileToZip, String excludePatterns,String includePatterns) throws IOException {
         String targetFilename = "cx.".concat(UUID.randomUUID().toString()).concat(".zip");
+        // Write to the JVM temp dir (not the working dir) so the container root filesystem can be read-only
         String targetPath = FileSystems.getDefault()
-                .getPath(targetFilename)
+                .getPath(System.getProperty("java.io.tmpdir"), targetFilename)
                 .toAbsolutePath()
                 .toString();
         zipFile(fileToZip, targetPath, excludePatterns,includePatterns);
