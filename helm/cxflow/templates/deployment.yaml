@@ -14,8 +14,10 @@ spec:
     metadata:
       labels:
         {{- include "cxflow.selectorLabels" . | nindent 8 }}
+{{- if semverCompare "<1.30.0-0" .Capabilities.KubeVersion.Version }}
       annotations:
         container.apparmor.security.beta.kubernetes.io/{{ .Chart.Name }}: runtime/default
+{{- end }}
     spec:
       automountServiceAccountToken: false
     {{- with .Values.imagePullSecrets }}
@@ -28,6 +30,10 @@ spec:
         - name: {{ .Chart.Name }}
           securityContext:
             {{- toYaml .Values.securityContext | nindent 12 }}
+            {{- if semverCompare ">=1.30.0-0" .Capabilities.KubeVersion.Version }}
+            appArmorProfile:
+              type: RuntimeDefault
+            {{- end }}
           image: "{{ .Values.image.repository }}{{ if .Values.image.digest }}@{{ .Values.image.digest }}{{ else }}:{{ .Chart.AppVersion }}{{ end }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           ports:
