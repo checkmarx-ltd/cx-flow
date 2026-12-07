@@ -34,6 +34,10 @@ import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.io.InputStream;
+import java.io.IOException;
+import java.io.FileInputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -178,22 +182,32 @@ public class SCAScanner extends AbstractASTScanner {
 
         String effectiveProjectName = normalize(scanRequest.getProject(),flowProperties.isPreserveProjectName());
         scanRequest.setProject(effectiveProjectName);
-        if (bugTrackerType.equals(BugTracker.Type.NONE)) {
-            log.info("Not waiting for scan completion as Bug Tracker type is NONE");
-            ScanParams sdkScanParams = toSdkScanParams(scanRequest, files[0].getPath());
-            client.scanWithNoWaitingToResults(sdkScanParams);
-        } else {
-            actualPDFScan(scanRequest, files[0].getPath());
+        try {
+            if (bugTrackerType.equals(BugTracker.Type.NONE)) {
+                log.info("Not waiting for scan completion as Bug Tracker type is NONE");
+                ScanParams sdkScanParams = toSdkScanParams(scanRequest, files[0].getPath());
+                client.scanWithNoWaitingToResults(sdkScanParams);
+            } else {
+                actualPDFScan(scanRequest, files[0].getPath());
+            }
+        } catch (MachinaRuntimeException me) {
+            throw me.getCause() instanceof ExitThrowable ? me : exitWithBuildInterrupted(me);
+        } catch (RuntimeException e) {
+            throw exitWithBuildInterrupted(e);
         }
         return result;
     }
 
+    private MachinaRuntimeException exitWithBuildInterrupted(Exception e) {
+        log.error("Exception in scanCliToGeneratePDF method. ", e);
+        return new MachinaRuntimeException(new ExitThrowable(ExitCode.BUILD_INTERRUPTED.getValue()));
+    }
+
     private void actualPDFScan(ScanRequest scanRequest, String path) {
-        ScanResults result = null;
+        AstScaResults internalResults = new AstScaResults(new SCAResults(), new ASTResults());
         log.info("--------------------- Initiating new {} scan ---------------------", scanType);
+        long startTime = System.currentTimeMillis();
         try {
-
-
             PDFPropertiesSCA pdfSCAprop= new PDFPropertiesSCA();
             pdfSCAprop.setFileNameFormat(pdfProperties.getFileNameFormat());
             pdfSCAprop.setDataFolder(pdfProperties.getDataFolder());
@@ -202,6 +216,37 @@ public class SCAScanner extends AbstractASTScanner {
             client.scanForPDF(sdkScanParams,pdfSCAprop);
 
         } catch (Exception e) {
+            // The SDK reports "scan not found" in PDF mode even when the PDF was generated,
+            // because there are no in-memory results to return. A fresh PDF means the scan worked.
+            if (isScanNotFoundError(e) && isPdfGenerated(startTime)) {
+                log.warn("SCA PDF report was generated, ignoring SDK result error: {}", e.getMessage());
+                return;
+            }
+            treatError(scanRequest, internalResults, e);
+        }
+    }
+
+    private static boolean isScanNotFoundError(Throwable e) {
+        for (Throwable t = e; t != null; t = t.getCause()) {
+            String msg = t.getMessage();
+            if (msg != null && msg.toLowerCase().contains("scan not found")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean isPdfGenerated(long startTime) {
+        File pdf = new File(pdfProperties.getDataFolder(), "SCA_" + pdfProperties.getFileNameFormat());
+        if (!pdf.isFile() || pdf.length() == 0 || pdf.lastModified() < startTime) {
+            return false;
+        }
+        try (InputStream in = new FileInputStream(pdf)) {
+            byte[] header = new byte[5];
+            return in.read(header) == header.length
+                    && "%PDF-".equals(new String(header, StandardCharsets.US_ASCII));
+        } catch (IOException ex) {
+            return false;
         }
     }
 

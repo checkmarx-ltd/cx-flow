@@ -749,6 +749,10 @@ public class CxFlowRunner implements ApplicationRunner {
             customBean="cli";
         }
 
+        if (customBean.equalsIgnoreCase("pdf") && flowProperties.isBreakBuild()) {
+            log.warn("break-build and thresholds are not evaluated when the PDF bug tracker is used. The build will not be broken on findings.");
+        }
+
         if (path != null) {
             if(customBean.equalsIgnoreCase("pdf")){
                 scanResults = runOnActiveScanners(scanner -> scanner.scanCliToGeneratePDF(request, type, new File(path)));
