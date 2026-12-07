@@ -1,10 +1,10 @@
-FROM alpine:edge AS java17
+FROM alpine:3.25.0 AS java17
 
 WORKDIR app
 RUN apk update && \
     apk upgrade && \
     apk upgrade
-RUN apk add openjdk17=17.0.21.1_p2-r0 --repository=https://dl-cdn.alpinelinux.org/alpine/edge/community
+RUN apk add openjdk17=17.0.21.1_p2-r0
 ENV JAVA_HOME=/usr/lib/jvm/java-17-openjdk
 RUN apk add libstdc++
 RUN apk add glib

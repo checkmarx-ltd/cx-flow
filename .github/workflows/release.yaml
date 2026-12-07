@@ -2,6 +2,11 @@ name: Release
 
 on:
     workflow_dispatch:
+        inputs:
+            docker_only:
+                description: "Skip the GitHub release (already created) and only build/push Docker images"
+                type: boolean
+                default: false
 
 permissions:
   contents: read
@@ -55,6 +60,7 @@ jobs:
 
             - name: Create GitHub release
               id: github-release
+              if: ${{ !inputs.docker_only }}
               env:
                   GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
                   VERSION: ${{ steps.version.outputs.version }}
