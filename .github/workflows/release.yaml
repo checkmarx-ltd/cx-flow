@@ -7,6 +7,14 @@ on:
                 description: "Skip the GitHub release (already created) and only build/push Docker images"
                 type: boolean
                 default: false
+            docker_image:
+                description: "Docker image(s) to build and push"
+                type: choice
+                options:
+                    - all
+                    - alpine (java17)
+                    - debian (java17-debian)
+                default: all
 
 permissions:
   contents: read
@@ -113,6 +121,7 @@ jobs:
 
             - name: Build and push java17 image
               id: docker-java17
+              if: ${{ inputs.docker_image != 'debian (java17-debian)' }}
               uses: step-security/docker-build-push-action@846549baaf047e867d038826129a64d81df0f704 # v7.1.0
               with:
                   context: .
@@ -122,6 +131,7 @@ jobs:
 
             - name: Build and push java17-debian image
               id: docker-debian
+              if: ${{ inputs.docker_image != 'alpine (java17)' }}
               uses: step-security/docker-build-push-action@846549baaf047e867d038826129a64d81df0f704 # v7.1.0
               with:
                   context: .
