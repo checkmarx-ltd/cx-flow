@@ -1,4 +1,4 @@
-FROM alpine:edge AS java17
+FROM alpine:3.25.0 AS java17
 
 WORKDIR app
 RUN apk update && \
