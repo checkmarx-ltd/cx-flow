@@ -105,13 +105,6 @@ jobs:
                   username: ${{ secrets.DOCKER_USER }}
                   password: ${{ secrets.DOCKER_PAT }}
 
-            - name: Login to reg.echohq.com (private base registry)
-              uses: step-security/docker-login-action@870af644803bf9f204aed474adbad2958fec048b # v4.1.0
-              with:
-                  registry: reg.echohq.com
-                  username: ${{ secrets.ECHOHQ_USER }}
-                  password: ${{ secrets.ECHOHQ_PAT }}
-
             - name: Build and push java17 image
               id: docker-java17
               uses: step-security/docker-build-push-action@846549baaf047e867d038826129a64d81df0f704 # v7.1.0
